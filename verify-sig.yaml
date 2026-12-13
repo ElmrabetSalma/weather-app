@@ -1,0 +1,30 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-preparation-signature
+  namespace: preparation
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "ghcr.io/elmrabetsalma/preparation*"
+  credentials:
+    secrets:
+      - ghcr-secret
+  attestors:
+    - name: cosign_keyless
+      cosign:
+        keyless:
+          identities:
+            - subject: "https://github.com/ElmrabetSalma/weather-app/.github/workflows/build-attest.yml@refs/heads/main"
+              issuer: "https://token.actions.githubusercontent.com"
+  validations:
+    - expression: >-
+        images.containers.map(image,
+        verifyImageSignatures(image, [attestors.cosign_keyless])).all(e, e > 0)
+      message: "Signature de l'image invalide ou absente."
