@@ -2,12 +2,16 @@
 FROM python:3.13-slim AS builder
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
+RUN pip install --no-cache-dir --target=/app/deps -r requirements.txt
 
 #runtime
 FROM gcr.io/distroless/python3-debian13:nonroot
 WORKDIR /app
-COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
+# Copier les dépendances dans un dossier dédié
+COPY --from=builder /app/deps /app/deps
+# Dire à Python où chercher les modules
+ENV PYTHONPATH=/app/deps
+# Copier l'application
 COPY app.py .
+# Lancer l'application
 ENTRYPOINT ["python", "app.py"]
