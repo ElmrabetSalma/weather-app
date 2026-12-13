@@ -3,7 +3,7 @@ name: full-supply-chain
 on:
   push:
     branches: [main]
-
+  workflow_dispatch:
 jobs:
   build-and-secure:
     runs-on: ubuntu-latest
